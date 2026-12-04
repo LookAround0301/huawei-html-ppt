@@ -41,7 +41,7 @@ PCP/DCP 是技术名称，不等于 PDCP。模型主题也能做项目评审；�
 5. 使用 `diagram` 数据接口的新结构图设置 `diagram_contract: 1`，声明实际存在的主路径、共享分支与缓存读写；`validate` 校验组件重放和这些路径，`render` 保存 `diagram-audit.json`。使用二维 `Scene` 组件时单独保存场景、图源、`audit` 及源码语义核对记录，不将图片嵌入检查当作连线验收。原图检查来源、适用版本、清晰度、比例和关键内容完整性，不要求组件重放。再逐页检查字体、连线遮挡、留白、翻页及图的解释力。保存实际查看者和截图摘要；静态通过不能记成视觉通过或用户确认。
 6. 明确需要可编辑 PPTX 时读 [pptx-conversion.md](references/pptx-conversion.md)，保留原生文字/表格/形状和备注，逐页渲染检查。默认交付 HTML。
 
-共享要求见 [style-guide.md](references/style-guide.md)：大白话标题、准确术语、内容集中，减少大块无意义留白，不能靠小字和装饰填满。来源、依据、制作批注放隐藏元数据/演讲者备注；影响结论的条件正常显示。
+共享要求见 [style-guide.md](references/style-guide.md)。标题用大白话，术语准确，内容集中。影响结论的条件正常显示，详细引用与制作批注放隐藏元数据或演讲者备注。公开论文汇报的正文页脚按[论文页脚规则](references/paper-analysis-report.md#公开论文的页脚出处)标明出处。
 
 模型洞察与涉及模型特性的技术项目，共用 [数据与分析流程](references/source-acquisition.md)：用户材料优先，从模型结构和匹配版本的运行实现出发，分析特性作用的模块、状态、通信及场景结果，再形成同一份底稿。按需使用官方模型仓库、se-tools / model_analysis、vLLM-Ascend 和上游 vLLM；不是每次都跑全部工具。调度和缓存路径按 [运行实现分析](references/runtime-static-analysis.md) 核对 patch/覆盖。两分支只改变汇报重点，不分别编造数据或支持结论；无模型关联的项目直接用项目材料。涉及A3/A5部署判断时按 [部署分析](references/ascend-deployment-analysis.md) 分别核对场景，不把个案容量当通用硬件参数。
 
