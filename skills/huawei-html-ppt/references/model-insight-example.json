@@ -1,0 +1,137 @@
+{
+  "title": "示例模型的层结构与单层计算",
+  "scope": "文本解码  /  示意参数",
+  "input": "Token 嵌入",
+  "output": "输出投影",
+  "layerCount": 24,
+  "types": [
+    {
+      "id": "L",
+      "name": "局部注意力",
+      "color": "local",
+      "action": "只读滑窗"
+    },
+    {
+      "id": "F",
+      "name": "Full",
+      "color": "main",
+      "action": "建立全局索引"
+    },
+    {
+      "id": "R",
+      "name": "Refresh",
+      "color": "refresh",
+      "action": "重选索引"
+    },
+    {
+      "id": "U",
+      "name": "Reuse",
+      "color": "reuse",
+      "action": "沿用已有索引"
+    }
+  ],
+  "stages": [
+    {
+      "label": "前段",
+      "groups": [
+        "LL",
+        "FUUUU",
+        "FUUUU"
+      ],
+      "note": "先读局部窗口，再引入全局检索"
+    },
+    {
+      "label": "后段",
+      "groups": [
+        "FUU",
+        "RUU",
+        "RUU",
+        "RUU"
+      ],
+      "note": "共享全局 KV，每 3 层更新一次索引"
+    }
+  ],
+  "overlay": {
+    "label": "记忆分支",
+    "layers": [
+      1,
+      7
+    ]
+  },
+  "attention": {
+    "title": "稀疏注意力",
+    "summary": "混合层都执行注意力，只有建索引和重选时需要打分",
+    "branches": [
+      {
+        "title": "Q 投影",
+        "detail": "16 个查询头 × 每头 64 维",
+        "color": "main"
+      },
+      {
+        "title": "全局 KV",
+        "detail": "每个 Query 选 96 条",
+        "color": "main",
+        "modes": [
+          {
+            "type": "F",
+            "detail": "生成全局 KV，打分并选择 96 个位置"
+          },
+          {
+            "type": "R",
+            "detail": "共享全局 KV，在候选池内重选位置"
+          },
+          {
+            "type": "U",
+            "detail": "沿用上次的位置，计算本层注意力"
+          }
+        ]
+      },
+      {
+        "title": "局部滑窗",
+        "detail": "读取最近 32 个位置的 KV",
+        "color": "local"
+      }
+    ],
+    "merge": [
+      "注意力汇合",
+      "窗口只计一次"
+    ],
+    "output": "O 投影",
+    "note": "L12 提供后段的全局 KV，L15、L18、L21 更新索引。复用索引仍需读取 KV。",
+    "parts": [
+      96,
+      32
+    ]
+  },
+  "ffn": {
+    "title": "MoE 前馈网络",
+    "experts": 64,
+    "active": 4,
+    "shared": 1,
+    "scope": "全部主干层",
+    "note": "每个 token 另经过一个共享专家",
+    "kind": "moe"
+  },
+  "auxiliary": {
+    "title": "投机解码",
+    "subtitle": "主干外的可选分支",
+    "steps": [
+      [
+        "草稿网络",
+        "独立于主模型层数"
+      ],
+      [
+        "并行提议",
+        "生成一组候选 token"
+      ],
+      [
+        "主模型验证",
+        "同时验证多个位置"
+      ],
+      [
+        "输出",
+        "接受通过验证的前缀"
+      ]
+    ]
+  }
+}

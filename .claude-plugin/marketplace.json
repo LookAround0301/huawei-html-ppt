@@ -1,0 +1,17 @@
+{
+  "name": "huawei-html-ppt",
+  "owner": {
+    "name": "LookAround0301",
+    "url": "https://github.com/LookAround0301"
+  },
+  "metadata": {
+    "description": "华为风格 HTML PPT 生成 skill 的发布源（单插件兼任 marketplace）"
+  },
+  "plugins": [
+    {
+      "name": "huawei-html-ppt",
+      "source": "./",
+      "description": "技术项目与模型洞察分析，最小图表组件、本地生成与反馈版本管理。"
+    }
+  ]
+}

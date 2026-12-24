@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "huawei-html-ppt",
+  "description": "华为技术汇报技能：技术项目与洞察分析两种风格，本地HTML、SVG/draw.io和可追溯的反馈迭代。",
+  "author": {
+    "name": "LookAround0301",
+    "url": "https://github.com/LookAround0301"
+  },
+  "homepage": "https://github.com/LookAround0301/huawei-html-ppt#readme",
+  "repository": "https://github.com/LookAround0301/huawei-html-ppt",
+  "keywords": [
+    "ppt",
+    "slides",
+    "huawei",
+    "html",
+    "pptx",
+    "report"
+  ]
+}
