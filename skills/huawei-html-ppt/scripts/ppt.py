@@ -101,6 +101,9 @@ def plan(request, units=None):
     profile = model_insight.plan_options(request, result['style'], paper=paper)
     if profile:
         active = [model_insight.scoped_unit(u) for u in active]
+    if result['style'] == 'insight-analysis':
+        from figure_colors import scoped_guidance
+        active = [scoped_guidance(u) for u in active]
     catalog = read(ROOT / 'assets/units/catalog.json')
     return {'route': result, 'report_kind': report_kind, **profile,
             'report_reference': 'references/paper-analysis-report.md' if report_kind else None,

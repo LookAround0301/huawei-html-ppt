@@ -33,8 +33,8 @@ test('overlay associates only its declared model module and preserves increments
   const leader=s.edges.find(e=>e.id===record.scope_edge);
   assert.equal(leader.role,'control');
   assert.equal(leader.relation,'feature-scope');
-  assert.equal(s.get(out.nodes.q).fill,A.colors.blue);
-  assert.equal(s.get(out.nodes.exchange).fill,A.colors.rose);
+  assert.equal(s.get(out.nodes.q).fill,A.colors.compute);
+  assert.equal(s.get(out.nodes.exchange).fill,A.colors.highlight);
   assert.deepEqual(s.get(out.nodes.exchange).source_refs,['synthetic:exchange']);
   assert.equal(F.auditFeatureOverlays(s).ok,true);
   assert.equal(F.auditFeatureOverlays(s).visual_review_required,true);
@@ -97,5 +97,20 @@ test('state dependency, shape and activation conditions survive component export
   }
   assert.equal(F.auditFeatureOverlays(s).ok,true);
   s.get('phase.state').condition='another backend';
+  assert.equal(F.auditFeatureOverlays(s).ok,false);
+});
+
+test('feature lanes distinguish existing compute, state and communication, and honor custom fills', () => {
+  const {s,spec}=fixture();
+  spec.nodes[1].change='existing';
+  spec.nodes[2].kind='state';
+  spec.nodes[3].fill='#F1F2F3';
+  const {nodes}=F.addFeatureLane(s,spec);
+  assert.equal(s.get(nodes.q).fill,'#BEE9EE');
+  assert.equal(s.get(nodes.exchange).fill,'#D0E8C4');
+  assert.equal(s.get(nodes.compute).fill,'#FAD3BB');
+  assert.equal(s.get(nodes.merge).fill,'#F1F2F3');
+  assert.equal(F.auditFeatureOverlays(s).ok,true);
+  s.get(nodes.exchange).fill='#BEE9EE';
   assert.equal(F.auditFeatureOverlays(s).ok,false);
 });

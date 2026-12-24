@@ -247,7 +247,7 @@ class RuntimeTests(unittest.TestCase):
                 svg = ElementTree.fromstring(html[start:end])
                 self.assertEqual(svg.find(selector, namespace).get(attribute), '#167B88')
                 swatches = svg.findall('svg:rect[@y="15"]', namespace)
-                self.assertEqual([cell.get('fill') for cell in swatches], ['#167B88', '#666666'])
+                self.assertEqual([cell.get('fill') for cell in swatches], ['#167B88', '#A84512'])
         chart['series'][0]['color'] = 'teal'
         self.assertTrue(any('chart series color must be #RRGGBB' in error
                             for error in ppt.validate(deck)['errors']))

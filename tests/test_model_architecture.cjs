@@ -235,3 +235,40 @@ test('other profiles keep the original label geometry and edge and node styles',
   assert.match(svg, /rx="5"/);
   assert.match(drawioCell(xml, 'label-0'), /x="100" y="162" width="600"/);
 });
+
+test('roles and shapes select the same fills in editable scenes, SVG and draw.io', () => {
+  const s = new A.Scene(1300, 600);
+  const cases = [
+    [{}, '#BEE9EE'], [{role:'input'}, '#BEE9EE'], [{role:'output'}, '#BEE9EE'],
+    [{role:'communication'}, '#D0E8C4'], [{role:'collective'}, '#D0E8C4'],
+    [{role:'cache'}, '#FAD3BB'], [{shape:'memory'}, '#FAD3BB'],
+    [{role:'scheduler'}, '#FEEEC1'], [{role:'routing'}, '#FEEEC1'],
+    [{role:'expert'}, '#EBB3CC'], [{role:'shared'}, '#EBB3CC'],
+    [{role:'highlight'}, '#D8B3B3'], [{selected:true}, '#D8B3B3'],
+    [{role:'state',fill:'#123456'}, '#123456'], [{selected:true,fill:'#FFFFFF'}, '#FFFFFF'],
+    [{shape:'operator'}, '#FFFFFF'], [{role:'neutral'}, '#FFFFFF'],
+  ];
+  cases.forEach(([opts],i)=>s.node('n'+i,10+(i%5)*190,10+Math.floor(i/5)*100,120,50,'Op',opts));
+  const svg=A.svg(s), xml=A.drawio(s), stored=A.sceneData(s);
+  cases.forEach(([,fill],i)=>{
+    assert.equal(stored.nodes[i].fill,fill);
+    assert.ok(svg.split('data-node="n'+i+'"')[1].split('</g>')[0].includes('fill="'+fill+'"'));
+    assert.ok(drawioCell(xml,'n'+i).includes('fillColor='+fill+';'));
+  });
+});
+
+test('built-in and custom operators keep role colors and explicit overrides', () => {
+  const s=A.render(model());
+  assert.equal(s.get('detail.cache').fill, '#FAD3BB');
+  assert.equal(s.get('ffn.route').fill, '#FEEEC1');
+  assert.equal(s.get('ffn.dispatch').fill, '#D0E8C4');
+  assert.equal(s.get('ffn.experts').fill, '#EBB3CC');
+  assert.equal(s.get('ffn.shared').fill, '#EBB3CC');
+  const graph={nodes:[{id:'x',label:'Control',role:'control'},
+                      {id:'y',label:'Cache',role:'cache',fill:'#284865'}],
+               edges:[{source:'x',target:'y'}]};
+  const custom=new A.Scene(1100,380);
+  A.moduleGraph(custom,{kind:'graph',graph},'custom',{x:20,y:20,w:1000,h:300});
+  assert.equal(custom.get('custom.x').fill,'#FEEEC1');
+  assert.equal(custom.get('custom.y').fill,'#284865');
+});

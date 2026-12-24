@@ -7,7 +7,9 @@ const kinds = new Set(['compute', 'communication', 'merge', 'state']);
 const copy = value => JSON.parse(JSON.stringify(value));
 const fail = message => { throw new Error('Feature overlay: ' + message); };
 const english = value => { if (/\p{Script=Han}/u.test(String(value || ''))) fail('diagram labels must be English'); };
-const fill = n => n.change === 'existing' ? (n.kind === 'state' ? A.colors.gray : A.colors.blue) : A.colors.rose;
+const fill = n => A.nodeFill({role:n.kind,selected:n.change !== 'existing',fill:n.fill});
+// The audit also accepts saved overlays from before role-based fills.
+const oldFill = n => n.change === 'existing' ? (n.kind === 'state' ? A.colors.gray : A.colors.blue) : A.colors.rose;
 
 function addFeatureLane(scene, spec) {
   const {id, title, anchor, x, y, w, h, nodes, edges, paths} = spec;
@@ -55,7 +57,7 @@ function addFeatureLane(scene, spec) {
     scene.edge(ids[e.source],ids[e.target],opt);
     edgeRecords.push(copy(scene.edges.at(-1)));
   }
-  const record = {component:'feature-backbone-overlay',revision,id,anchor,scope,scope_edge:scopeEdge,
+  const record = {component:'feature-backbone-overlay',revision,palette:'semantic',id,anchor,scope,scope_edge:scopeEdge,
     nodes:copy(nodes),ids,edges:edgeRecords,paths:paths.map(p => p.map(k => ids[k])),params:copy(spec)};
   (scene.feature_overlays ||= []).push(record);
   return {scope,nodes:ids,record};
@@ -70,7 +72,7 @@ function auditFeatureOverlays(scene) {
     if (!byId.has(use.anchor) || !byId.has(use.scope) || !scope || scope.source !== use.anchor || scope.target !== use.scope || scope.role !== 'control' || scope.relation !== 'feature-scope') errors.push('Invalid backbone scope: ' + use.id);
     for (const expected of use.nodes) {
       const n = byId.get(use.ids[expected.id]);
-      if (!n || n.feature_change !== expected.change || n.role !== expected.kind || n.fill !== fill(expected)) errors.push('Missing/changed operator: ' + use.ids[expected.id]);
+      if (!n || n.feature_change !== expected.change || n.role !== expected.kind || n.fill !== (use.palette === 'semantic' ? fill : oldFill)(expected)) errors.push('Missing/changed operator: ' + use.ids[expected.id]);
       else if (n.collective !== (expected.collective || null) || n.group !== (expected.group || null) || n.tensor !== (expected.tensor || null) || n.condition !== (expected.condition || null) || JSON.stringify(n.source_refs) !== JSON.stringify(expected.source_refs || [])) errors.push('Changed operator semantics: ' + n.id);
     }
     for (const expected of use.edges) {

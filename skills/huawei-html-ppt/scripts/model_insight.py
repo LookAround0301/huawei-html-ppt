@@ -41,7 +41,7 @@ def scoped_unit(unit):
     if unit['id'] != 'diagram.fidelity' or unit['revision'] != 1:
         return unit
     guidance = (
-        '保留主干、分支、回路、缓存及局部放大关系。普通图沿用原配色。'
+        '保留主干、分支、回路、缓存及局部放大关系。保留原图配色。'
         f'新绘模型结构图使用 {RENDERER}，采用白底、深蓝标题、短红竖线和浅灰分隔。'
         f'分层展示主干与局部细节，用中文解释机制，保留英文术语。详见 {REFERENCE}。')
     return {**unit, 'rule': {**unit['rule'], 'guidance': guidance}}

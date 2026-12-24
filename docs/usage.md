@@ -89,6 +89,12 @@ python skills/huawei-html-ppt/scripts/ppt.py catalog
 
 输出包括自包含 HTML、`deck-model.json`、计划和静态检查结果。新绘的 `diagram` 写入 `diagrams/*.svg` 和同名 JSON。需要额外导出 draw.io 时，在请求的 `deck` 中设置 `"export_drawio": true`。来源与推导放入 `notes`，数据性质、精度、硬件与并行条件放正文。
 
+### 洞察图的配色
+
+新绘图在 `Diagram.node` 或 `Scene.node` 中用 `role` 标出计算、通信、缓存或控制等角色。填充对应[语义色卡](../skills/huawei-html-ppt/references/style-guide.md#洞察与论文的自绘配色)。需要固定颜色时显式传入 `fill`。使用 Python 组件重现原配色可传 `Diagram(title, palette="legacy")`。
+
+折线和柱图的 `series[].color` 可选。未设置时使用青、橙、绿，复用同名系列的颜色。PPT 导出应读取生成后的 `deck-model.json`。
+
 ### 组件复用与绘图验收
 
 `plan` 的 `component_builders` 返回可执行组件目录，包含主干、MoE、变化定位、残差混合、循环状态、池化索引、对比表和显存预算条带。用 `scripts/diagram_components.py` 的 `Diagram.use()` 按当前模型参数实例化，再通过具名端口组合；不把已有模型的数字和拓扑当默认值。

@@ -5,6 +5,7 @@ from diagram_export import drawio, export_diagram, prepare_diagram, svg
 import argparse, base64, html, json
 import render_project_report as project
 from source_images import image_html
+from figure_colors import materialize
 import model_insight
 import paper_report
 
@@ -16,6 +17,7 @@ def render(spec,outdir,asset_root=ROOT):
     outdir=Path(outdir);outdir.mkdir(parents=True,exist_ok=True);(outdir/'diagrams').mkdir(exist_ok=True)
     catalog=json.loads((asset_root/'assets/two-style/layouts.json').read_text(encoding='utf-8'))
     style=spec['style'];assert style in catalog['styles']
+    spec=materialize(spec)
     model_pages=(style=='insight-analysis' and spec.get('report_kind')!=paper_report.KIND
                  and spec.get('generation',{}).get('page_profile')==model_insight.PROFILE)
     styles=(asset_root/'assets/two-style/style.css').read_text(encoding='utf-8')+'\n'+(asset_root/'assets/project-report/style.css').read_text(encoding='utf-8')+'\n'+(asset_root/'assets/slide-viewer.css').read_text(encoding='utf-8')
@@ -65,7 +67,7 @@ def render(spec,outdir,asset_root=ROOT):
                     if sum(v['type']=='diagram' for v in p['blocks'])>1:stem+=f'-{block_index}'
                     body+=export_diagram(d, outdir/'diagrams', stem, drawio_enabled=with_drawio)
                 elif b['type']=='image':body+=image_html(b)
-                elif b['type']=='chart':body+=chart_svg(b['data'])
+                elif b['type']=='chart':body+=chart_svg(b['data'],insight=style=='insight-analysis')
                 elif b['type']=='text':body+=f'<p class="{E(b.get("class",""))}">{E(b["text"]).replace(chr(10),"<br>")}</p>'
                 elif b['type']=='heading':body+=f'<h3>{E(b["text"])}</h3>'
                 elif b['type']=='bullets':body+='<ul>'+''.join(f'<li>{E(v)}</li>' for v in b['items'])+'</ul>'

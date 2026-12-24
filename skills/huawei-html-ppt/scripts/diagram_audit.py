@@ -55,7 +55,7 @@ def audit(d,required=False):
     for u in uses:
         ids.append(u.get('component'))
         try:
-            replay=dc.Diagram('replay',d['width'],d['height'])
+            replay=dc.Diagram('replay',d['width'],d['height'],palette=u.get('palette','legacy'))
             replay.use(u['component'],u['instance'],*u['slot'],**u['params'])
             start,end=u['range'];actual=d['elements'][start:end]
             if dc.digest(actual)!=u['geometry_hash'] or dc.digest(actual)!=dc.digest(replay.data['elements']):fail('Component geometry changed or not generated: '+u['instance'])

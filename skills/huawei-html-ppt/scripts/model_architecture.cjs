@@ -1,6 +1,22 @@
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.ModelArch2D=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const C={ink:'#20252B',muted:'#64717D',line:'#99A5B1',red:'#C00000',blue:'#E8F0F8',rose:'#F9E9E8',gray:'#F2F4F6',white:'#FFFFFF'};
+const C={ink:'#20252B',muted:'#64717D',line:'#99A5B1',red:'#C00000',blue:'#E8F0F8',rose:'#F9E9E8',gray:'#F2F4F6',white:'#FFFFFF',
+ compute:'#BEE9EE',communication:'#D0E8C4',state:'#FAD3BB',control:'#FEEEC1',expert:'#EBB3CC',highlight:'#D8B3B3'};
+// Resolve once when building a scene. SVG, draw.io and native objects share this fill.
+function nodeFill({role='compute',shape='box',fill,selected}={}){
+ if(typeof fill==='string'){
+  if(/^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(fill))return fill;
+  if(Object.hasOwn(C,fill))return C[fill];
+ }
+ if(shape==='label'||shape==='operator'||role==='annotation')return C.white;
+ if(selected||role==='highlight'||role==='change')return C.highlight;
+ if(['communication','collective','comm','exchange','dispatch','combine'].includes(role))return C.communication;
+ if(['state','cache','storage','memory','kv'].includes(role)||['memory','storage'].includes(shape))return C.state;
+ if(['control','routing','scheduler','router'].includes(role))return C.control;
+ if(['expert','experts','shared'].includes(role)||shape==='experts')return C.expert;
+ if(['compute','input','output','tensor','merge'].includes(role)||shape==='tensor')return C.compute;
+ return C.white;
+}
 const kinds=new Set(['mla','dsa','kda','moe','dense','gqa','residual','graph']);
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c])).replace(/\n/g,'&#xa;');}
 function clone(v){return JSON.parse(JSON.stringify(v));}
@@ -70,7 +86,7 @@ function mixedWidth(text,fs){
 }
 class Scene{
  constructor(w=1500,h=900,title=''){this.width=w;this.height=h;this.title=title;this.nodes=[];this.edges=[];this.labels=[];this.frames=[];this.ids=new Set();}
- node(id,x,y,w,h,label,opt={}){if(this.ids.has(id))throw Error('重复节点 '+id);this.ids.add(id);const n={id,x,y,w,h,label,shape:'box',role:'compute',fill:C.white,fs:20,...opt};this.nodes.push(n);return n;}
+ node(id,x,y,w,h,label,opt={}){if(this.ids.has(id))throw Error('重复节点 '+id);this.ids.add(id);const n={id,x,y,w,h,label,shape:'box',role:'compute',fs:20,...opt,fill:nodeFill(opt)};this.nodes.push(n);return n;}
  frame(id,x,y,w,h,label,opt={}){this.frames.push({id,x,y,w,h,label,...opt});}
  text(x,y,text,opt={}){this.labels.push({x,y,text,fs:18,color:C.muted,anchor:'start',...opt});}
  get(id){const n=this.nodes.find(n=>n.id===id);if(!n)throw Error('未知节点 '+id);return n;}
@@ -161,7 +177,7 @@ function moduleGraph(s,mod,prefix,slot,opt={}){
  const sx=slot.w/1000,sy=slot.h/300;
  const pos=(x,y,w,h)=>[slot.x+x*sx,slot.y+y*sy,w*sx,h*sy];
  const id=k=>prefix+'.'+k;
- const node=(k,x,y,w,h,l,o={})=>s.node(id(k),...pos(x,y,w,h),l,{fs:18,fill:C.white,...o});
+ const node=(k,x,y,w,h,l,o={})=>s.node(id(k),...pos(x,y,w,h),l,{fs:18,...o});
  const edge=(a,b,o={})=>{if(o.via)o.via=o.via.map(([x,y])=>[slot.x+x*sx,slot.y+y*sy]);s.edge(id(a),id(b),o);};
  const txt=(x,y,l,o={})=>s.text(slot.x+x*sx,slot.y+y*sy,l,{fs:17,...o});
  const p=dims(mod); const hidden=p.hidden||'d';
@@ -171,11 +187,11 @@ function moduleGraph(s,mod,prefix,slot,opt={}){
   node('q',102,46,155,49,'Q projection',{sub:p.q_rank?'rank '+p.q_rank:null});
   node('kv',102,197,155,48,'KV projection',{sub:p.kv_rank?'rank '+p.kv_rank:null});
   node('q_t',309,39.5,34,62,'Q',{shape:'label'});
-  node('cache',304,197,172,48,'Main KV',{shape:'memory',fill:C.gray,sub:p.kv_rank?String(p.kv_rank)+(p.cache_extra_dim?' + '+p.cache_extra_dim:'')+' dims':null});
-  node('attn',535,104,190,68,sparse?'Sparse MLA':'MLA',{fill:C.blue,sub:'Softmax(QKᵀ)V'});
+  node('cache',304,197,172,48,'Main KV',{shape:'memory',role:'state',sub:p.kv_rank?String(p.kv_rank)+(p.cache_extra_dim?' + '+p.cache_extra_dim:'')+' dims':null});
+  node('attn',535,104,190,68,sparse?'Sparse MLA':'MLA',{sub:'Softmax(QKᵀ)V'});
   node('gate',791,117,42,42,'×',{shape:'operator',fs:25});
   node('out',884,113,101,50,'O proj.');
-  node('gproj',586,240,176,40,'sigmoid(g_proj)',{fill:C.rose,fs:17});
+  node('gproj',586,240,176,40,'sigmoid(g_proj)',{role:'control',fs:17});
   edge('h','q',{sourcePort:'e',targetPort:'w',via:[[75,151],[75,70]]});edge('h','kv',{via:[[75,151],[75,221]]});edge('q','q_t');
   if(sparse)edge('q_t','attn',{targetPort:'w',via:[[390,70.5],[390,138]]});
   else edge('q_t','attn',{targetPort:'n',via:[[630,70.5]]});
@@ -183,44 +199,44 @@ function moduleGraph(s,mod,prefix,slot,opt={}){
   edge('attn','gate');edge('gate','out');edge('h','gproj',{sourcePort:'s',via:[[31,280],[560,280],[560,260]]});edge('gproj','gate',{sourcePort:'e',targetPort:'s',via:[[812,260]]});
   txt(756,227,'Gate',{color:C.muted});
   if(sparse){
-   node('indexer',397,13,330,44,'Indexer · Top-'+mod.top_k,{fill:C.rose,fs:18,sub:mod.index_heads+' heads × '+mod.index_dim});
-   node('indexcache',785,13,195,44,'Indexer K',{shape:'memory',fill:C.gray,fs:17,sub:mod.index_dim+' dims'});
+   node('indexer',397,13,330,44,'Indexer · Top-'+mod.top_k,{role:'routing',fs:18,sub:mod.index_heads+' heads × '+mod.index_dim});
+   node('indexcache',785,13,195,44,'Indexer K',{shape:'memory',role:'state',fs:17,sub:mod.index_dim+' dims'});
    edge('h','indexer',{sourcePort:'e',targetPort:'w',via:[[65,151],[65,35]]});
    edge('indexer','indexcache',{sourcePort:[1,.3],targetPort:[0,.3],role:'write'});
    edge('indexcache','indexer',{sourcePort:[0,.8],targetPort:[1,.8],role:'read'});
    edge('indexer','attn',{sourcePort:'s',targetPort:'n',via:[[562,84],[630,84]],role:'control',red:true});txt(684,90,'indices',{color:C.red,fs:16});
   }
  } else if(mod.kind==='kda'){
-  node('h',15,100,32,72,'h',{shape:'label'});node('qkv',112,65,155,50,'Q / K / V');node('conv',337,65,150,50,'Convolution',{fill:C.blue});
-  node('core',570,65,155,50,'KDA',{fill:C.blue});node('norm',795,65,180,50,'Norm + gate\nO projection');
-  node('gate',112,228,180,40,'β / f / g projection',{fill:C.rose,fs:17});node('cs',337,161,150,43,'Conv state',{shape:'memory',fill:C.gray,fs:17});node('rs',570,161,155,43,'Recurrent state',{shape:'memory',fill:C.gray,fs:17});
+  node('h',15,100,32,72,'h',{shape:'label'});node('qkv',112,65,155,50,'Q / K / V');node('conv',337,65,150,50,'Convolution');
+  node('core',570,65,155,50,'KDA');node('norm',795,65,180,50,'Norm + gate\nO projection');
+  node('gate',112,228,180,40,'β / f / g projection',{role:'control',fs:17});node('cs',337,161,150,43,'Conv state',{shape:'memory',role:'state',fs:17});node('rs',570,161,155,43,'Recurrent state',{shape:'memory',role:'state',fs:17});
   edge('h','qkv',{via:[[78,136],[78,90]]});edge('qkv','conv');edge('conv','core');edge('core','norm');
   edge('h','gate',{sourcePort:'s',via:[[31,248]]});edge('gate','core',{targetPort:[.15,1],via:[[524,248],[524,131],[593,131]],role:'control'});
   edge('gate','norm',{targetPort:'s',via:[[780,248],[885,248]],role:'control'});
   for(const [a,b]of[['conv','cs'],['core','rs']]){edge(a,b,{sourcePort:[.42,1],targetPort:[.42,0],role:'write'});edge(b,a,{sourcePort:[.62,0],targetPort:[.62,1],role:'read'});}
   txt(523,156,'β, f',{fs:16});txt(900,215,'g',{fs:17});txt(340,294,'Prefill: chunk KDA   /   Decode: recurrent update',{fs:17});
  } else if(mod.kind==='moe'){
-  node('h',15,119.5,32,75,'h',{shape:'label'});node('route',115,22,160,44,'Router');node('top',339,22,146,44,'Top '+mod.active+' / '+mod.experts,{fill:C.rose,fs:18});
-  node('down',115,133,160,48,'Down projection',{fill:C.blue,sub:p.latent?hidden+' → '+p.latent:null});node('dispatch',340,133,140,48,opt.communication?'EP Dispatch':'Dispatch',{fill:C.blue});
-  node('experts',534,116.5,210,81,mod.active+' active experts',{shape:'experts',fill:C.blue});node('combine',791,133,159,48,opt.communication?'EP Combine':'Combine',{fill:C.blue});
+  node('h',15,119.5,32,75,'h',{shape:'label'});node('route',115,22,160,44,'Router',{role:'routing'});node('top',339,22,146,44,'Top '+mod.active+' / '+mod.experts,{role:'routing',fs:18});
+  node('down',115,133,160,48,'Down projection',{sub:p.latent?hidden+' → '+p.latent:null});node('dispatch',340,133,140,48,opt.communication?'EP Dispatch':'Dispatch',{role:'communication'});
+  node('experts',534,116.5,210,81,mod.active+' active experts',{shape:'experts',role:'expert'});node('combine',791,133,159,48,opt.communication?'EP Combine':'Combine',{role:'communication'});
   node('up',791,190,159,43,'Norm + Up',{sub:p.latent?p.latent+' → '+hidden:null,fs:17});node('sum',971,250,38,38,'+',{shape:'operator',fs:25});
   edge('h','route',{sourcePort:'n',via:[[31,44]]});edge('route','top');edge('h','down');edge('down','dispatch');edge('dispatch','experts');edge('top','experts',{sourcePort:'s',targetPort:'n',via:[[412,85],[638,85]],role:'control'});edge('experts','combine');edge('combine','up',{sourcePort:'s',targetPort:'n'});edge('up','sum',{targetPort:'n',via:[[990,211.5]]});
-  if(mod.shared){node('shared',340,250,300,38,mod.shared+' shared experts · '+hidden,{fill:C.rose,fs:17});edge('h','shared',{sourcePort:'s',via:[[31,269]]});edge('shared','sum');}
+  if(mod.shared){node('shared',340,250,300,38,mod.shared+' shared experts · '+hidden,{role:'shared',fs:17});edge('h','shared',{sourcePort:'s',via:[[31,269]]});edge('shared','sum');}
   txt(550,239,mod.activation||'Expert FFN',{fs:17});
  }else if(mod.kind==='dense'){
-  node('h',20,120,35,75,'h',{shape:'label'});node('up',150,65,170,52,'Up projection',{fill:C.blue});node('gate',150,202,170,52,'Gate projection',{fill:C.blue});node('act',440,205,160,46,mod.activation||'Activation',{fill:C.rose});node('mul',681,131,44,44,'×',{shape:'operator',fs:26});node('down',806,126,166,55,'Down projection',{fill:C.blue});
+  node('h',20,120,35,75,'h',{shape:'label'});node('up',150,65,170,52,'Up projection');node('gate',150,202,170,52,'Gate projection',{role:'control'});node('act',440,205,160,46,mod.activation||'Activation');node('mul',681,131,44,44,'×',{shape:'operator',fs:26});node('down',806,126,166,55,'Down projection');
   edge('h','up',{via:[[104,157],[104,91]]});edge('h','gate',{via:[[104,157],[104,228]]});edge('gate','act');edge('up','mul',{targetPort:'n',via:[[703,91]]});edge('act','mul',{targetPort:'s',via:[[703,228]]});edge('mul','down');
   txt(151,285,p.intermediate?hidden+' → '+p.intermediate+' → '+hidden:'Gated feed-forward network',{fs:18});
  }else if(mod.kind==='residual'){
-  node('x',15,78,90,54,'h',{shape:'label'});node('mix1',166,78,118,54,'AttnRes',{fill:C.rose});node('attn',350,78,150,54,'Norm + Attn',{fill:C.blue});node('mix2',561,78,118,54,'AttnRes',{fill:C.rose});node('ffn',755,78,183,54,'Norm + FFN',{fill:C.blue});node('bank',233,220,422,44,'Cross-layer residual bank',{shape:'memory',fill:C.gray});
+  node('x',15,78,90,54,'h',{shape:'label'});node('mix1',166,78,118,54,'AttnRes',{role:'highlight'});node('attn',350,78,150,54,'Norm + Attn');node('mix2',561,78,118,54,'AttnRes',{role:'highlight'});node('ffn',755,78,183,54,'Norm + FFN');node('bank',233,220,422,44,'Cross-layer residual bank',{shape:'memory',role:'state'});
   for(const [a,b]of[['x','mix1'],['mix1','attn'],['attn','mix2'],['mix2','ffn']])edge(a,b);
   edge('bank','mix1',{sourcePort:[.15,0],targetPort:'s',via:[[225,190]],role:'read'});edge('bank','mix2',{sourcePort:[.88,0],targetPort:'s',via:[[620,190]],role:'read'});edge('x','bank',{sourcePort:'s',targetPort:'w',via:[[60,242]],role:'write'});txt(240,289,'Block size '+(mod.block_size||'?')+' · residual state is separate from KV cache',{fs:17});
  }else if(mod.kind==='gqa'){
-  node('h',20,113,35,75,'h',{shape:'label'});node('qkv',155,120,170,64,'Q / K / V',{sub:mod.heads?mod.heads+' Q heads':null});node('cache',390,220,190,42,'KV Cache',{shape:'memory',fill:C.gray});node('attn',540,110,185,72,'Attention',{fill:C.blue,sub:'Softmax(QKᵀ)V'});node('out',820,120,150,64,'O projection');edge('h','qkv');edge('qkv','attn');edge('qkv','cache',{sourcePort:'s',targetPort:'w',via:[[240,241]]});edge('cache','attn',{targetPort:'s',via:[[630,241]]});edge('attn','out');
+  node('h',20,113,35,75,'h',{shape:'label'});node('qkv',155,120,170,64,'Q / K / V',{sub:mod.heads?mod.heads+' Q heads':null});node('cache',390,220,190,42,'KV Cache',{shape:'memory',role:'state'});node('attn',540,110,185,72,'Attention',{sub:'Softmax(QKᵀ)V'});node('out',820,120,150,64,'O projection');edge('h','qkv');edge('qkv','attn');edge('qkv','cache',{sourcePort:'s',targetPort:'w',via:[[240,241]]});edge('cache','attn',{targetPort:'s',via:[[630,241]]});edge('attn','out');
  }else if(mod.kind==='graph'){
   const graph=mod.graph,levels={};for(const n of graph.nodes)levels[n.id]=0;
   for(let i=0;i<graph.nodes.length;i++)for(const e of graph.edges)if(!['read','write','control'].includes(e.role))levels[e.target]=Math.max(levels[e.target],Math.min(graph.nodes.length,levels[e.source]+1));
-  const max=Math.max(...Object.values(levels)),used={};for(const n of graph.nodes){const level=levels[n.id],row=used[level]||0;used[level]=row+1;node(n.id,20+level*820/Math.max(max,1),55+row*85,150,52,n.label,{shape:n.shape||'box',fill:C[n.fill]||C.blue,fs:17});}
+  const max=Math.max(...Object.values(levels)),used={};for(const n of graph.nodes){const level=levels[n.id],row=used[level]||0;used[level]=row+1;node(n.id,20+level*820/Math.max(max,1),55+row*85,150,52,n.label,{shape:n.shape||'box',role:n.role||'compute',fill:n.fill,fs:17});}
   for(const e of graph.edges)edge(e.source,e.target,{role:e.role||'data',sourcePort:e.sourcePort||'e',targetPort:e.targetPort||'w'});
  }
 }
@@ -228,17 +244,17 @@ function title(s,m,x=38,y=45){s.text(x,y,m.name,{fs:30,bold:true,color:C.ink});s
 function backbone(s,m,x,y,w,selected,small=false){
  const fs=small?18:20;let yy=y;let last=null;const cx=x+w/2;
  function add(key,label,h=46,opt={}){const id=m.id+'.'+key;s.node(id,x+18,yy,w-36,h,label,{fs,module:opt.module,...opt});if(last)s.edge(last,id,{sourcePort:'s',targetPort:'n'});last=id;yy+=h+22;return id;}
- add('tokens','Input tokens',34,{shape:'label'});add('embedding','Embedding',43,{fill:C.rose});
+ add('tokens','Input tokens',34,{shape:'label'});add('embedding','Embedding',43,{role:'input'});
  for(const stage of m.architecture.stages){
   const boxH=stage.blocks.length*89+43;
   s.frame(m.id+'.group.'+stage.id,x,yy-4,w,boxH,stage.repeat>1?'× '+stage.repeat:(stage.label||'Final layer'),{dash:true});yy+=40;
   for(let i=0;i<stage.blocks.length;i++){
    const b=stage.blocks[i],mod=m.modules[b.attention];
-   const layerId=add(stage.id+'.'+i,mod.label+(b.repeat>1?' × '+b.repeat:''),59,{fill:mod.kind==='kda'?C.blue:C.rose,module:b.attention,selected:selected===b.attention,sub:b.ffn?'+ '+m.modules[b.ffn].label:null,fs});
+   const layerId=add(stage.id+'.'+i,mod.label+(b.repeat>1?' × '+b.repeat:''),59,{module:b.attention,selected:selected===b.attention,sub:b.ffn?'+ '+m.modules[b.ffn].label:null,fs});
   }
   yy+=7;
  }
- add('norm',m.architecture.norm||'Final Norm',40,{fill:C.gray});add('head',m.architecture.head||'LM Head',43,{fill:C.rose});add('output','Output tokens',34,{shape:'label'});
+ add('norm',m.architecture.norm||'Final Norm',40);add('head',m.architecture.head||'LM Head',43,{role:'output'});add('output','Output tokens',34,{shape:'label'});
  return yy;
 }
 function render(m,options={}){
@@ -321,5 +337,5 @@ function audit(s){
  try{assertLabelLanguage(s);}catch(e){errors.push(e.message);}
  return{ok:!errors.length,errors,node_count:s.nodes.length,edge_count:s.edges.length,orthogonal:true,visual_review_required:true};
 }
-return{validate,render,compare,svg,drawio,sceneData,Scene,colors:C,clone,moduleGraph,backbone,orthogonalPath,audit};
+return{validate,render,compare,svg,drawio,sceneData,Scene,colors:C,nodeFill,clone,moduleGraph,backbone,orthogonalPath,audit};
 });

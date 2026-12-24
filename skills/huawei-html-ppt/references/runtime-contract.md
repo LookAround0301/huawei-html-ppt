@@ -32,7 +32,7 @@ deck 格式沿用 `title, style, slides[]`。slides 支持共享两分支布局�
 slide 可选 `panel_widths`，用正数指定各栏相对宽度；图像可选 `height`（40–600，逻辑像素），等比适配，便于图表让出合适空间。
 
 panel 为 `title, blocks[]`；block 支持 text、heading、bullets、table、diagram、chart、image。
-chart 为 `{type:"chart",data:{kind:"line"|"bar", x_label,y_label, x:[...], series:[{name,values:[...],color?}]}}`，最多3组、数据长度一致。可选的 `color` 使用 `#RRGGBB`，同时用于该系列的曲线、点或柱形及图例色块。省略时使用原有默认色。不虚构缺失数据。
+chart 为 `{type:"chart",data:{kind:"line"|"bar", x_label,y_label, x:[...], series:[{name,values:[...],color?}]}}`，最多3组、数据长度一致。可选的 `color` 使用 `#RRGGBB`，同时用于该系列的曲线、点或柱形及图例色块。普通洞察和论文自绘图未指定色时，按[辅助色卡](style-guide.md#洞察与论文的自绘配色)自动分色。生成后的 `deck-model.json` 保留系列颜色。自绘几何块的 `rect`、`ellipse`、`polygon` 有 `role` 且未指定 `fill` 时按角色填色。旧的组件记录按原色重放，保留原有几何校验。不虚构缺失数据。
 diagram 为 width/height/elements 格式，默认输出 SVG 和同名 JSON。`deck.export_drawio` 设为布尔值 `true` 时额外生成 draw.io XML。
 
 模型请求可显式指定 `content_kind: "model-analysis"` 或 `"model-architecture"`。普通请求也能从用户描述识别模型洞察与结构图。`context.model_diagram` 可用布尔值覆盖，论文页默认保留原有风格。命中后计划给出 `diagram_profile`、`diagram_reference` 和 `diagram_renderer`。模型洞察页另带 `page_profile`，项目页保留项目模板。按[模型图说明](model-insight-diagrams.md)单独生成场景图并通过 image 引入，场景 JSON 与 diagram 的元素格式不同。
